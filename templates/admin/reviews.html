@@ -1,0 +1,49 @@
+{% extends "admin/base.html" %}
+{% block title %}Модерация{% endblock %}
+{% block content %}
+<h1>Модерация отзывов</h1>
+{% if request.query_params.get('e') == 'need_reason' %}
+  <p class="err">Отклонить без причины нельзя — укажите пункт правил.</p>
+{% endif %}
+<div class="chips" style="margin-bottom:16px">
+  <a href="/admin/reviews?status=pending">На модерации</a>
+  <a href="/admin/reviews?status=published">Опубликованные</a>
+  <a href="/admin/reviews?status=rejected">Отклонённые</a>
+</div>
+
+<div class="card">
+  <p class="sub" style="font-size:13px;margin-top:0">
+    Отрицательный отзыв сам по себе не основание для отклонения. Причина
+    обязательна и должна быть пунктом опубликованных правил.
+  </p>
+  {% if rows %}
+    {% for r in rows %}
+    <div class="review">
+      <div class="head">
+        <b>{{ r.provider.name }}</b> · {{ r.rating }}★ · {{ r.author }} ·
+        {{ r.created_at.strftime('%d.%m.%Y') if r.created_at }}
+        {% if r.reject_reason %}<span class="err">отклонён: {{ r.reject_reason }}</span>{% endif %}
+      </div>
+      <p style="margin:6px 0">{{ r.text }}</p>
+      {% if r.pros %}<div class="pros">+ {{ r.pros }}</div>{% endif %}
+      {% if r.cons %}<div class="cons">− {{ r.cons }}</div>{% endif %}
+      {% if r.status == 'pending' %}
+      <div class="inline" style="margin-top:8px">
+        <form method="post" action="/admin/reviews/{{ r.id }}/publish">
+          <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token }}">
+          <button type="submit">Опубликовать</button>
+        </form>
+        <form method="post" action="/admin/reviews/{{ r.id }}/reject" class="inline">
+          <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token }}">
+          <input type="text" name="reason" placeholder="причина по правилам" style="width:260px">
+          <button type="submit" class="danger">Отклонить</button>
+        </form>
+      </div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  {% else %}
+    <p class="nodata">Пусто.</p>
+  {% endif %}
+</div>
+{% endblock %}

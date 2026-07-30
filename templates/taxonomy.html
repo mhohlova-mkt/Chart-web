@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{# Шаблон программатик-страниц. Главное открытие обратного инжиниринга:
+   167 «SEO-лендингов» образца — это не написанные руками страницы, а
+   архивы терминов классификаторов. Один этот файл даёт все страницы
+   локаций, ОС, задач и возможностей. #}
+
+{% block title %}{{ title }} — цены и рейтинг {{ today.year }} | {{ SITE_NAME }}{% endblock %}
+{% block description %}{{ subtitle }}. Сравнение {{ providers|length }} провайдеров и {{ plans|length }} тарифов на {{ today.strftime('%d.%m.%Y') }}.{% endblock %}
+
+{% block content %}
+<h1>{{ title }}</h1>
+<p class="sub">{{ subtitle }}. Данные на {{ today.strftime('%d.%m.%Y') }}.</p>
+
+{% if intro %}<div class="card">{{ intro }}</div>{% endif %}
+
+{% if kind == "локация" %}
+  {% if location_alerts %}
+  <a class="location-risk-card is-alert" href="/monitoring/">
+    <span class="location-risk-icon" aria-hidden="true">ϟ</span>
+    <span><small>Мониторинг локации</small><b>{{ location_alerts|map(attribute='risk_text')|join(' · ') }}</b>
+      <i>Прогноз риска, а не подтверждённый сбой</i></span>
+    <strong>Карта рисков →</strong>
+  </a>
+  {% else %}
+  <a class="location-risk-card" href="/monitoring/">
+    <span class="location-risk-icon" aria-hidden="true">ϟ</span>
+    <span><small>Мониторинг локации</small><b>Повышенных погодных рисков сейчас нет</b>
+      <i>Проверяем температуру, электросеть и официальные статусы</i></span>
+    <strong>Как проверяем →</strong>
+  </a>
+  {% endif %}
+{% endif %}
+
+{% if providers %}
+<h2>Провайдеры — {{ providers|length }}</h2>
+<div class="card">
+<div class="scroll">
+<table>
+  <thead><tr><th>#</th><th class="wrap-cell">Провайдер</th><th>Балл</th>
+    <th>от</th><th>Своя сеть</th><th>Отзывы</th></tr></thead>
+  <tbody>
+  {% for p in providers %}
+    <tr>
+      <td class="pos">{{ loop.index }}</td>
+      <td class="wrap-cell">
+        {{ m.provider_link(p) }}
+      </td>
+      <td>{{ m.score_badge(p.score_total) }}</td>
+      <td>{{ (p.filtered_min_price if p.filtered_min_price is defined else p.min_price)|money }}</td>
+      <td>{{ m.net_badge(p) }}</td>
+      <td>{% if p.external_review_score %}{{ p.external_review_score }}/5
+        <span class="pos">({{ p.external_review_count }})</span>{% else %}<span class="nodata">—</span>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+</div>
+{% else %}
+<div class="card"><p class="nodata">По этому запросу провайдеров пока нет.</p></div>
+{% endif %}
+
+{% if plans %}
+<h2>Тарифы — {{ plans|length }}</h2>
+<div class="card">{{ m.plans_table(plans, show_provider=True) }}</div>
+{% endif %}
+
+<h2>Другие подборки</h2>
+<div class="chips">
+  {% for s in siblings %}
+    <a href="{{ sibling_base }}/{{ s.slug }}/">{{ s.name }}</a>
+  {% endfor %}
+</div>
+{% endblock %}

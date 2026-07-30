@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}{{ page.seo_title if page and page.seo_title else 'Блог о VPS и инфраструктуре — ' ~ SITE_NAME }}{% endblock %}
+{% block description %}{{ page.seo_description if page and page.seo_description else 'Разборы цен VPS, SLA, сетевой инфраструктуры и методики сравнения хостинг-провайдеров.' }}{% endblock %}
+
+{% block content %}
+<section class="editorial-hero">
+  <h1>{{ page.title if page and page.title else 'Блог о VPS' }}</h1>
+  <p>{{ page.subtitle if page and page.subtitle else 'Объясняем, как сравнивать тарифы, читать SLA и проверять инфраструктуру.' }}</p>
+</section>
+
+{{ m.ad_slot(ads, 'Баннер в ленте блога') }}
+
+<section class="article-list">
+  {% for article in articles %}
+    <a href="/blog/{{ article.slug }}/" class="article-row">
+      <span class="article-index">{{ '%02d'|format(loop.index) }}</span>
+      <div>
+        <small>{{ article.category }} · {{ article.read_minutes }} мин</small>
+        <h2>{{ article.title }}</h2>
+        <p>{{ article.summary }}</p>
+      </div>
+      <i>↗</i>
+    </a>
+  {% else %}
+    <div class="card">Статьи готовятся к публикации.</div>
+  {% endfor %}
+</section>
+{% endblock %}

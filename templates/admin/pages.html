@@ -1,0 +1,33 @@
+{% extends "admin/base.html" %}
+{% block title %}Страницы{% endblock %}
+{% block content %}
+<div class="admin-heading">
+  <div><div class="eyebrow">Контент и SEO</div><h1>Основные страницы</h1></div>
+  <p>Заголовки, подзаголовки и метаданные меняются здесь без правки шаблонов.</p>
+</div>
+{% if request.query_params.get('ok') %}<p class="ok">Страница сохранена.</p>{% endif %}
+
+<div class="admin-page-grid">
+{% for row in rows %}
+<details class="card admin-editor" id="{{ row.key }}" {% if request.query_params.get('ok') == row.key %}open{% endif %}>
+  <summary><span><small>{{ row.key }}</small><b>{{ row.label }}</b></span><i>Редактировать ↓</i></summary>
+  <form method="post" action="/admin/pages/{{ row.key }}">
+    <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token }}">
+    <label>Надзаголовок</label><input type="text" name="eyebrow" value="{{ row.eyebrow }}">
+    <label>Главный заголовок <small>Перенос строки сохранится</small></label>
+    <textarea name="title" rows="3">{{ row.title }}</textarea>
+    <label>Подзаголовок</label><textarea name="subtitle" rows="3">{{ row.subtitle }}</textarea>
+    <label>Дополнительный текст</label><textarea name="body" rows="5">{{ row.body }}</textarea>
+    <div class="grid2">
+      <div><label>SEO-заголовок</label><input type="text" name="seo_title" value="{{ row.seo_title }}"></div>
+      <div><label>SEO-описание</label><textarea name="seo_description" rows="3">{{ row.seo_description }}</textarea></div>
+    </div>
+    <div class="admin-form-actions">
+      <label class="check-line"><input type="checkbox" name="is_enabled" {% if row.is_enabled %}checked{% endif %}> Использовать эти тексты на сайте</label>
+      <button type="submit">Сохранить страницу</button>
+    </div>
+  </form>
+</details>
+{% endfor %}
+</div>
+{% endblock %}

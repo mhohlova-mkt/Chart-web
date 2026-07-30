@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}{{ t.term }} — что это | {{ SITE_NAME }}{% endblock %}
+{% block description %}{{ t.short_def[:160] }}{% endblock %}
+
+{% block head %}
+{# DefinedTerm — самая цитируемая языковыми моделями разметка. Глоссарий
+   и делается ради этого: дешёвый контент с высокой цитируемостью. #}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "DefinedTerm",
+  "name": {{ t.term|tojson }},
+  "description": {{ t.short_def|tojson }},
+  "inDefinedTermSet": {"@type": "DefinedTermSet", "name": "Глоссарий хостинга"}
+}
+</script>
+{% endblock %}
+
+{% block content %}
+<h1>{{ t.term }}</h1>
+<div class="card">
+  <p>{{ t.short_def }}</p>
+  {% if t.body %}<div>{{ t.body }}</div>{% endif %}
+</div>
+<div class="chips"><a href="/glossary/">Все термины</a></div>
+{% endblock %}

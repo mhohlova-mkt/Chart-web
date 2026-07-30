@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}{{ article.seo_title or article.title ~ ' — ' ~ SITE_NAME }}{% endblock %}
+{% block description %}{{ article.seo_description or article.summary }}{% endblock %}
+
+{% block content %}
+<div class="breadcrumbs"><a href="/">Главная</a><span>→</span><a href="/blog/">Блог</a><span>→</span><span>{{ article.category }}</span></div>
+
+<article class="article-page">
+  <header>
+    {% if article.cover_url %}<img class="article-cover" src="{{ article.cover_url }}" alt="">{% endif %}
+    <div class="eyebrow">{{ article.category }} · {{ article.read_minutes }} минут</div>
+    <h1>{{ article.title }}</h1>
+    <p>{{ article.summary }}</p>
+  </header>
+  <div class="article-body">
+    {% for paragraph in article.body.split('\n\n') %}
+      <p>{{ paragraph }}</p>
+    {% endfor %}
+  </div>
+</article>
+
+{{ m.ad_slot(ads, 'Рекламный блок после статьи') }}
+
+{% if related %}
+<section class="related-articles">
+  <div class="eyebrow">Читайте дальше</div>
+  <div class="article-mini-grid">
+    {% for item in related %}
+      <a class="article-mini article-tone-{{ loop.index }}" href="/blog/{{ item.slug }}/">
+        <span>{{ item.category }} · {{ item.read_minutes }} мин</span>
+        <h3>{{ item.title }}</h3>
+        <i>↗</i>
+      </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

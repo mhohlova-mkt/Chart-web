@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Мониторинг рисков дата-центров — {{ SITE_NAME }}{% endblock %}
+{% block description %}Погодные риски в хабах дата-центров, подтверждённые аварии провайдеров и состояние энергетического рынка по открытым источникам.{% endblock %}
+
+{% block content %}
+<div class="monitor-hero">
+  <div><div class="eyebrow">{{ page.eyebrow|upper if page and page.eyebrow else 'МОНИТОРИНГ ЛОКАЦИЙ' }} · {{ monitor.generated or '—' }}</div>
+  <h1>{{ page.title if page and page.title else 'Риски локаций дата-центров' }}</h1>
+  <p>{% if page and page.subtitle %}{{ page.subtitle }}{% else %}Прогноз помогает заранее увидеть повышенную нагрузку на охлаждение,
+    электросеть и внешние каналы. Это индикатор риска, а не утверждение,
+    что конкретный дата-центр обязательно выйдет из строя.{% endif %}</p></div>
+</div>
+
+<div class="monitor-summary">
+  <div class="card"><i>◎</i><p><span>Под наблюдением</span><b>{{ monitor.locations|length }}</b><small>хабов дата-центров</small></p></div>
+  <div class="card {{ 'summary-alert' if monitor.alerts else '' }}"><i>⚠</i><p><span>Повышенный риск</span><b class="{{ 'risk-bad' if monitor.alerts else 'risk-good' }}">{{ monitor.alerts|length }}</b><small>локаций на 5 дней</small></p></div>
+  <div class="card"><i>↯</i><p><span>Инциденты</span><b>{{ monitor.incidents|length }}</b><small>официальных сообщений</small></p></div>
+</div>
+
+<section class="card">
+  <div class="card-heading">
+    <div><div class="eyebrow">Прогноз на 5 дней</div><h2>Погода в хабах ДЦ</h2></div>
+    <span class="live-source"><i></i> Open-Meteo</span>
+  </div>
+  <div class="location-grid">
+    {% for row in monitor.locations %}
+    <article class="location-card {{ 'alert' if row.alert else '' }}">
+      <div class="location-top">
+        <span class="weather-icon" aria-hidden="true">{% if 'аномальная жара' in row.risk_labels %}☀{% elif 'ливень или гроза' in row.risk_labels %}ϟ{% elif 'штормовой ветер' in row.risk_labels %}≋{% elif 'сильный мороз' in row.risk_labels %}❄{% else %}◌{% endif %}</span>
+        <span class="risk-pill {{ 'bad' if row.alert else 'good' }}">{{ row.risk_labels|join(', ') if row.alert else 'норма' }}</span>
+      </div>
+      <h3>{{ row.city }}</h3>
+      <div class="temperature">{{ row.max_temp if row.max_temp is not none else '—' }}<sup>°C</sup></div>
+      <div class="weather-meta">
+        <span><i>☂</i><b>{{ row.rain ~ ' мм' if row.rain is not none else '—' }}</b><small>осадки</small></span>
+        <span><i>➜</i><b>{{ row.wind ~ ' м/с' if row.wind is not none else '—' }}</b><small>ветер</small></span>
+      </div>
+      {% if row.affected_providers %}
+      <small class="affected-providers">Затрагивает каталог:
+        {{ row.affected_providers|join(', ') }}</small>
+      {% endif %}
+    </article>
+    {% else %}<p>Свежий погодный срез пока недоступен.</p>{% endfor %}
+  </div>
+</section>
+
+<section class="card feature-card">
+  <div class="card-heading">
+    <div><div class="eyebrow">Статус-страницы</div><h2>Подтверждённые аварии провайдеров</h2></div>
+  </div>
+  <div class="incident-list">
+  {% for item in monitor.incidents %}
+    <article>
+      <span class="incident-icon" aria-hidden="true">{{ '⚡' if item.power_related else '!' }}</span>
+      <div><div><b>{{ item.provider }}</b> · {{ item.region }}
+        {% if item.power_related %}<span class="risk-pill bad">электроснабжение</span>{% endif %}</div>
+      <p>{{ item.title }}</p>
+      {% if item.link %}<a href="{{ item.link }}" target="_blank" rel="nofollow noopener">Официальный статус ↗</a>{% endif %}</div>
+    </article>
+  {% else %}<p>В последнем срезе подтверждённых инцидентов нет.</p>{% endfor %}
+  </div>
+</section>
+
+<section class="card feature-card">
+  <div class="card-heading">
+    <div><div class="eyebrow">Энергетический фон</div><h2>Электроснабжение</h2></div>
+    <span class="energy-icon" aria-hidden="true"></span>
+  </div>
+  <p>Мы отслеживаем европейские биржевые цены на электроэнергию как
+    опережающий индикатор нагрузки и будущей себестоимости дата-центров.
+    Цена электроэнергии <b>не означает отключение света</b>. Факт отключения
+    показывается выше только после сообщения на официальной статус-странице.</p>
+  {% if monitor.energy %}<div class="energy-grid">
+    {% for zone, row in monitor.energy.items() %}
+      <div><span>{{ zone }}</span><b>{{ row.avg24_eur_mwh }} €/МВт·ч</b><small>среднее за 24 часа</small></div>
+    {% endfor %}
+  </div>{% endif %}
+</section>
+
+<p class="source-note">Публичная страница получает только внешние поля
+  <code>macro.dc_weather</code>, <code>macro.energy_eur_mwh</code> и
+  <code>status.incidents</code>. Финансы, клиенты и другие внутренние данные
+  JustHost сюда не передаются.</p>
+{% endblock %}

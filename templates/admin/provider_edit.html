@@ -1,0 +1,77 @@
+{% extends "admin/base.html" %}
+{% block title %}{{ p.name }}{% endblock %}
+{% block content %}
+<h1>{{ p.name }}</h1>
+{% if request.query_params.get('ok') %}<p class="ok">Сохранено, рейтинг пересчитан.</p>{% endif %}
+{% if p.data_note %}<div class="gap"><b>Пробелы:</b> {{ p.data_note }}</div>{% endif %}
+
+<div class="card">
+<form method="post" action="/admin/providers/{{ p.id }}">
+  <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token }}">
+  <div class="grid2">
+    <div><label>Название</label><input type="text" name="name" value="{{ p.name }}"></div>
+    <div><label>Аптайм по SLA, %</label><input type="text" name="uptime_sla" value="{{ p.uptime_sla or '' }}"></div>
+  </div>
+  <label>Краткое описание</label>
+  <input type="text" name="tagline" value="{{ p.tagline }}">
+  <label>Описание</label>
+  <textarea name="description">{{ p.description }}</textarea>
+  <div class="grid2">
+    <div><label>Сайт</label><input type="text" name="website_url" value="{{ p.website_url }}"></div>
+    <div><label>Резервная партнёрская ссылка</label><input type="text" name="affiliate_url" value="{{ p.affiliate_url }}"></div>
+  </div>
+  <div class="grid2">
+    <div><label>Источник SLA</label><input type="url" name="uptime_sla_source_url" value="{{ p.uptime_sla_source_url }}"></div>
+    <div><label>Заметка о неполных данных</label><textarea name="data_note">{{ p.data_note }}</textarea></div>
+  </div>
+  <label>Локации</label>
+  <div class="admin-check-grid">
+    {% for loc in locations %}<label><input type="checkbox" name="location_ids" value="{{ loc.id }}" {% if loc in p.locations %}checked{% endif %}> {{ loc.name }}</label>{% endfor %}
+  </div>
+  <p style="margin-top:14px">
+    <label style="display:inline"><input type="checkbox" name="has_sla" {% if p.has_sla %}checked{% endif %}> публичный SLA</label><br>
+    <label style="display:inline"><input type="checkbox" name="has_status_page" {% if p.has_status_page %}checked{% endif %}> статус-страница</label><br>
+    <label style="display:inline"><input type="checkbox" name="has_refund_policy" {% if p.has_refund_policy %}checked{% endif %}> условия возврата</label><br>
+    <label style="display:inline"><input type="checkbox" name="is_owner_product" {% if p.is_owner_product %}checked{% endif %}> продукт владельца сайта (раскрытие)</label>
+  </p>
+  <button type="submit">Сохранить</button>
+  <a class="btn ghost" href="/p/{{ p.slug }}/">Смотреть на сайте →</a>
+</form>
+</div>
+
+<div class="card">
+  <h3 style="margin-top:0">Инфраструктурный след — из сборщика, не правится</h3>
+  <p>{{ p.network_verdict }}</p>
+  <p class="sub" style="font-size:13px">
+    Данные RIPEstat и PeeringDB обновляются ежедневным сборщиком.
+    Руками их менять нельзя — иначе теряется смысл твёрдого показателя.
+  </p>
+</div>
+
+<div class="card" id="plans">
+  <h3 style="margin-top:0">Тарифы — {{ plans|length }}</h3>
+  <details class="admin-editor"><summary><b>Добавить тариф</b></summary>
+    <form method="post" action="/admin/providers/{{ p.id }}/plans">
+      <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token }}">
+      <div class="grid2"><div><label>Название</label><input name="name" required></div><div><label>Локация</label><select name="location_id"><option value="">Для всех</option>{% for loc in locations %}<option value="{{ loc.id }}">{{ loc.name }}</option>{% endfor %}</select></div></div>
+      <div class="admin-schedule"><div><label>vCPU</label><input type="number" name="vcpu"></div><div><label>RAM, ГБ</label><input type="number" step=".25" name="ram_gb"></div><div><label>Диск, ГБ</label><input type="number" name="disk_gb"></div><div><label>Трафик, ТБ</label><input type="number" step=".1" name="traffic_tb"></div></div>
+      <div class="grid2"><div><label>Цена, ₽</label><input type="number" step=".01" name="price_rub"></div><div><label>Ссылка на тариф</label><input type="url" name="url"></div></div>
+      <label class="check-line"><input type="checkbox" name="in_stock" checked> Доступен для заказа</label><button>Добавить тариф</button>
+    </form>
+  </details>
+  <div class="admin-records">
+  {% for pl in plans %}
+  <details class="admin-editor"><summary><span><b>{{ pl.name }}</b><small>{{ pl.price_rub|money }} · {{ pl.location.name if pl.location else 'все локации' }}</small></span><span class="status {{ 'status-active' if pl.in_stock else 'status-off' }}">{{ 'доступен' if pl.in_stock else 'скрыт' }}</span></summary>
+    <form method="post" action="/admin/providers/{{ p.id }}/plans">
+      <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token }}"><input type="hidden" name="plan_id" value="{{ pl.id }}">
+      <div class="grid2"><div><label>Название</label><input name="name" value="{{ pl.name }}"></div><div><label>Локация</label><select name="location_id"><option value="">Для всех</option>{% for loc in locations %}<option value="{{ loc.id }}" {% if pl.location_id == loc.id %}selected{% endif %}>{{ loc.name }}</option>{% endfor %}</select></div></div>
+      <div class="admin-schedule"><div><label>vCPU</label><input type="number" name="vcpu" value="{{ pl.vcpu or '' }}"></div><div><label>RAM, ГБ</label><input type="number" step=".25" name="ram_gb" value="{{ pl.ram_gb or '' }}"></div><div><label>Диск, ГБ</label><input type="number" name="disk_gb" value="{{ pl.disk_gb or '' }}"></div><div><label>Трафик, ТБ</label><input type="number" step=".1" name="traffic_tb" value="{{ pl.traffic_tb or '' }}"></div></div>
+      <div class="grid2"><div><label>Цена, ₽</label><input type="number" step=".01" name="price_rub" value="{{ pl.price_rub or '' }}"></div><div><label>Ссылка</label><input type="url" name="url" value="{{ pl.url }}"></div></div>
+      <input type="hidden" name="currency" value="{{ pl.currency }}"><input type="hidden" name="period" value="{{ pl.period }}">
+      <label class="check-line"><input type="checkbox" name="in_stock" {% if pl.in_stock %}checked{% endif %}> Доступен</label><button>Сохранить тариф</button>
+    </form>
+  </details>
+  {% else %}<p class="err">Тарифов пока нет.</p>{% endfor %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Глоссарий хостинга — {{ SITE_NAME }}{% endblock %}
+{% block description %}Термины хостинга и виртуальных серверов простым языком: {{ terms|length }} определений.{% endblock %}
+
+{% block content %}
+<h1>{{ page.title if page and page.title else 'Глоссарий' }}</h1>
+<p class="sub">
+  {{ page.subtitle if page and page.subtitle else 'Термины хостинга простым языком' }} — {{ terms|length }} определений.
+</p>
+
+<div class="card">
+  {% for t in terms %}
+    <div class="review">
+      <h3 style="margin:0 0 4px"><a href="/glossary/{{ t.slug }}/">{{ t.term }}</a></h3>
+      <p style="margin:0">{{ t.short_def }}</p>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "admin/base.html" %}
+{% block title %}Вход{% endblock %}
+{% block content %}
+<h1>Вход в админку</h1>
+{% if request.query_params.get('e') == 'locked' %}
+  <p class="err">Слишком много попыток. Повторите через 15 минут.</p>
+{% elif request.query_params.get('e') %}
+  <p class="err">Неверный пароль.</p>
+{% endif %}
+<div class="card" style="max-width:380px">
+  <form method="post" action="/admin/login">
+    <label>Пароль</label>
+    <input type="password" name="password" autofocus>
+    <p class="sub" style="font-size:12px">
+      Пароль задаётся переменной AGG_ADMIN_PASSWORD. Для публикации также
+      нужны AGG_SESSION_SECRET и защищённые cookie — см. README.
+    </p>
+    <button type="submit">Войти</button>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}Сравнение VPS-провайдеров {{ today.year }} | {{ SITE_NAME }}{% endblock %}
+{% block description %}Сравнение 2–4 VPS-провайдеров: балл, цена, SLA, отзывы, локации и проверенные источники.{% endblock %}
+
+{% block content %}
+<section class="compare-hero">
+  <div class="eyebrow">Одинаковые критерии · открытые источники</div>
+  <h1>Сравнение провайдеров</h1>
+  <p class="sub">Выберите от двух до четырёх компаний. Лучшее значение
+    подсвечивается только внутри конкретной строки — «победителя вообще»
+    мы не назначаем.</p>
+</section>
+
+<form class="compare-picker card" method="get" action="/compare/">
+  <div>
+    {% for p in all_providers %}
+      <label><input type="checkbox" name="providers" value="{{ p.slug }}"
+        {% if p in providers %}checked{% endif %}>{{ p.name }}</label>
+    {% endfor %}
+  </div>
+  <button type="submit">Сравнить выбранных</button>
+</form>
+
+{% if providers|length >= 2 %}
+<div class="card compare-card">
+  <div class="scroll">
+  <table class="compare-table">
+    <thead><tr>
+      <th class="wrap-cell">Показатель</th>
+      {% for p in providers %}
+      <th><a class="provider-column-title" href="/p/{{ p.slug }}/">
+        {{ m.provider_logo(p, 'compact') }}{{ p.name }}</a></th>
+      {% endfor %}
+    </tr></thead>
+    <tbody>
+      <tr class="compare-primary"><td class="wrap-cell"><span class="compare-label-icon">#</span><b>Место в рейтинге</b></td>
+        {% for p in providers %}<td><b class="compare-value-primary">{{ positions[p.id] }}</b> <small>из {{ all_providers|length }}</small></td>{% endfor %}</tr>
+      <tr class="compare-primary"><td class="wrap-cell"><span class="compare-label-icon">★</span><b>Итоговый балл</b></td>
+        {% for p in providers %}<td>{{ m.score_badge(p.score_total) }}</td>{% endfor %}</tr>
+      <tr class="compare-primary"><td class="wrap-cell"><span class="compare-label-icon">₽</span><b>Цена от</b></td>
+        {% for p in providers %}<td><b class="compare-value-primary">{{ p.min_price|money }}</b></td>{% endfor %}</tr>
+      <tr class="compare-standard"><td class="wrap-cell"><span class="compare-label-icon">☆</span><b>Оценка по отзывам</b></td>
+        {% for p in providers %}<td>{% if p.external_review_score %}<b class="compare-value">{{ p.external_review_score }}/5</b><small>{{ p.external_review_count }} отзывов</small>{% else %}—{% endif %}</td>{% endfor %}</tr>
+      <tr class="compare-standard"><td class="wrap-cell"><span class="compare-label-icon">✓</span><b>Официальный SLA</b></td>
+        {% for p in providers %}<td>{% if p.uptime_sla is not none %}<b class="compare-value">{{ p.uptime_sla }}%</b>{% else %}<span class="nodata">число не опубликовано</span>{% endif %}</td>{% endfor %}</tr>
+      <tr class="compare-standard"><td class="wrap-cell"><span class="compare-label-icon">▤</span><b>Тарифов в базе</b></td>
+        {% for p in providers %}<td><b class="compare-value">{{ p.plans|length }}</b></td>{% endfor %}</tr>
+      <tr class="compare-standard"><td class="wrap-cell"><span class="compare-label-icon">⌖</span><b>Локаций</b></td>
+        {% for p in providers %}<td><b class="compare-value">{{ p.locations|length }}</b></td>{% endfor %}</tr>
+      <tr class="compare-standard"><td class="wrap-cell"><span class="compare-label-icon">AS</span><b>Проверенная сеть</b></td>
+        {% for p in providers %}<td class="compare-value-badge">{{ m.net_badge(p) }}</td>{% endfor %}</tr>
+      <tr class="compare-standard"><td class="wrap-cell"><span class="compare-label-icon">↗</span><b>Источники</b></td>
+        {% for p in providers %}<td class="compare-sources">
+          <a href="{{ p.comparison_tariff_url }}" target="_blank" rel="nofollow noopener">тарифы ↗</a>
+          {% if p.uptime_sla_source_url %}<a href="{{ p.uptime_sla_source_url }}" target="_blank" rel="nofollow noopener">SLA ↗</a>{% endif %}
+          {% if p.external_ratings %}<a href="{{ p.external_ratings[0].source_url }}" target="_blank" rel="nofollow noopener">отзывы ↗</a>{% endif %}
+        </td>{% endfor %}</tr>
+    </tbody>
+  </table>
+  </div>
+</div>
+
+<div class="section-heading"><div><div class="eyebrow">Формула без ручных поправок</div>
+  <h2>Расшифровка баллов</h2></div><a href="/methodology/">Методология →</a></div>
+<div class="card">
+  <div class="scroll"><table>
+    <thead><tr><th class="wrap-cell">Критерий</th>
+      {% for p in providers %}<th>{{ p.name }}</th>{% endfor %}<th>Вес</th></tr></thead>
+    <tbody>{% for row in comparison_rows %}<tr>
+      <td class="wrap-cell">{{ row.label }}</td>
+      {% for value in row.cells %}<td>{% if value.no_data %}<span class="nodata">нет данных</span>{% else %}{{ '%.2f'|format(value.score) }}/10{% endif %}</td>{% endfor %}
+      <td>{{ row.weight }}%</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% else %}
+<div class="empty-state"><b>Выберите минимум двух провайдеров</b>
+  <p>Максимум четыре — так таблица остаётся читаемой.</p></div>
+{% endif %}
+{% endblock %}

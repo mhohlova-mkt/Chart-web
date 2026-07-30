@@ -1,0 +1,120 @@
+{% extends "admin/base.html" %}
+{% block title %}Сводка{% endblock %}
+
+{% block content %}
+<h1>Сводка</h1>
+{% if request.query_params.get('ok') == 'recomputed' %}
+  <p class="ok">Рейтинг пересчитан.</p>
+{% endif %}
+
+{% if default_password %}
+  <p class="err admin-alert"><b>Смените пароль админки.</b> Сейчас используется стандартный пароль для локального прототипа.</p>
+{% endif %}
+
+<div class="stats">
+  <div><b>{{ counts.providers }}</b> провайдеров</div>
+  <div><b>{{ counts.plans }}</b> тарифов</div>
+  <div><b>{{ counts.reviews_published }}</b> отзывов опубликовано</div>
+  <div><b>{{ counts.reviews_pending }}</b> на модерации</div>
+  <div><b>{{ counts.terms }}</b> терминов</div>
+  <div><b>{{ counts.ads }}</b> реклам</div>
+  <div><b>{{ counts.referrals }}</b> реферальных ссылок</div>
+  <div><b>{{ counts.pages }}</b> страниц настроено</div>
+</div>
+
+{% if expiring_ads or expiring_referrals %}
+<div class="card admin-deadlines">
+  <h3>Требуют внимания по срокам</h3>
+  {% for a in expiring_ads %}
+    <div class="todo"><b>Реклама · {{ a.title or a.position }}</b><br>
+      {% if a.schedule_state == 'expired' %}Оплаченный период закончился {{ a.active_to }}.
+      {% else %}Период закончится {{ a.active_to }}.{% endif %}
+      <a href="/admin/ads">Открыть →</a></div>
+  {% endfor %}
+  {% for row in expiring_referrals %}
+    <div class="todo"><b>Реферальная ссылка · {{ row.provider.name }}</b><br>
+      {% if row.schedule_state == 'expired' %}Срок закончился {{ row.active_to }}.
+      {% else %}Срок закончится {{ row.active_to }}.{% endif %}
+      <a href="/admin/referrals">Открыть →</a></div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<form method="post" action="/admin/recompute" style="margin-bottom:20px">
+  <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token }}">
+  <button type="submit">Пересчитать рейтинг</button>
+  <span class="sub" style="font-size:13px">
+    Считает по текущим весам и свежим данным. Поправить балл вручную
+    нельзя — такого поля в системе нет.
+  </span>
+</form>
+
+{% if counts.reviews_pending %}
+<div class="card">
+  <h3 style="margin-top:0">На модерации — {{ counts.reviews_pending }}</h3>
+  {% for r in pending[:5] %}
+    <div class="todo">
+      <b>{{ r.provider.name }}</b> · {{ r.rating }}★ · {{ r.author }}<br>
+      {{ r.text[:160] }}
+    </div>
+  {% endfor %}
+  <a class="btn ghost" href="/admin/reviews">Открыть модерацию</a>
+</div>
+{% endif %}
+
+{% if ads_unmarked %}
+<div class="card">
+  <h3 style="margin-top:0">Реклама без полной маркировки — {{ ads_unmarked|length }}</h3>
+  <p class="err">
+    Опубликовать нельзя: нужны токен erid, наименование и ИНН
+    рекламодателя. Штраф за один непромаркированный креатив —
+    100–500 тыс ₽.
+  </p>
+  <a class="btn ghost" href="/admin/ads">Дозаполнить</a>
+</div>
+{% endif %}
+
+{% if gaps %}
+<div class="card">
+  <h3 style="margin-top:0">Пробелы в данных — {{ gaps|length }}</h3>
+  <p class="sub" style="font-size:13px">
+    Пустое поле не должно читаться как факт, поэтому пробелы показываются
+    плашкой и на самом сайте.
+  </p>
+  {% for p in gaps %}
+    <div class="todo">
+      <a href="/admin/providers/{{ p.id }}"><b>{{ p.name }}</b></a>
+      {% if p.is_owner_product %}<span class="badge own">наш продукт</span>{% endif %}
+      <br>{{ p.data_note }}
+    </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="card">
+  <h3 style="margin-top:0">Текущий рейтинг</h3>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>#</th><th class="wrap-cell">Провайдер</th><th>Балл</th>
+      <th>Цена</th><th>Аптайм</th><th>Сеть</th><th>Отзывы</th>
+      <th>Прозрачность</th></tr></thead>
+    <tbody>
+    {% for p in ranked %}
+      <tr {% if p.is_owner_product %}class="own"{% endif %}>
+        <td class="pos">{{ loop.index }}</td>
+        <td class="wrap-cell">
+          <a href="/admin/providers/{{ p.id }}">{{ p.name }}</a>
+          {% if p.is_owner_product %}<span class="badge own">наш</span>{% endif %}
+        </td>
+        <td><b>{{ '%.2f'|format(p.score_total) }}</b></td>
+        {% for v in [p.score_price, p.score_uptime, p.score_network,
+                     p.score_reviews, p.score_transparency] %}
+          <td>{% if v is none %}<span class="nodata">—</span>{% else %}{{ '%.1f'|format(v) }}{% endif %}</td>
+        {% endfor %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}

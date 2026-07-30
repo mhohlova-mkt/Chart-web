@@ -1,0 +1,329 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}{{ p.name }}: обзор, тарифы и отзывы {{ today.year }} — {{ SITE_NAME }}{% endblock %}
+{% block description %}{{ p.name }} — балл {{ p.score_total }}/10, {{ position }}-е место из {{ total_providers }}. Тарифы, собственность сети, отзывы, расшифровка оценки.{% endblock %}
+
+{% block head %}
+{# Разметка для поисковиков и языковых моделей: цитируемость — одна из
+   главных целей проекта. #}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Product",
+  "name": {{ p.name|tojson }},
+  "description": {{ (p.description or p.tagline or p.name)|tojson }},
+  {% if p.avg_review_score %}
+  "aggregateRating": {
+    "@type": "AggregateRating",
+    "ratingValue": "{{ p.avg_review_score }}",
+    "bestRating": "5",
+    "reviewCount": "{{ p.published_reviews|length }}"
+  },
+  {% endif %}
+  {% if p.min_price %}
+  "offers": {
+    "@type": "Offer",
+    "priceCurrency": "RUB",
+    "price": "{{ p.min_price|round(0, 'floor')|int }}",
+    "availability": "https://schema.org/InStock"
+  },
+  {% endif %}
+  "url": "/p/{{ p.slug }}/"
+}
+</script>
+{% endblock %}
+
+{% block content %}
+<div class="breadcrumbs"><a href="/">Рейтинг</a><span>→</span>{{ p.name }}</div>
+
+<section class="provider-hero">
+  <div class="provider-identity">
+    <div class="provider-avatar">
+      <img src="/static/img/providers/{{ p.slug }}.png"
+           alt="Логотип {{ p.name }}" width="128" height="128">
+    </div>
+    <div class="provider-copy">
+      <div class="eyebrow">Обзор провайдера</div>
+      <h1>{{ p.name }}</h1>
+      <p>{{ p.tagline or p.description or "VPS-провайдер из независимого рейтинга HostMetrics" }}</p>
+      <div class="provider-actions provider-actions-inline">
+        <a class="btn" href="#plans">Посмотреть тарифы</a>
+        {% if p.website_url or p.affiliate_url %}<a class="btn ghost" href="/go/{{ p.slug }}/" rel="sponsored nofollow">Перейти на сайт ↗</a>{% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="provider-rank">
+    <span>Место в рейтинге</span>
+    {% if position %}
+      <b>{{ position }}<small> из {{ total_providers }}</small></b>
+    {% else %}
+      <b class="metric-text">Вне рейтинга</b>
+      <small>общий пул ещё не заполнен</small>
+    {% endif %}
+    <a href="/methodology/">Как считается →</a>
+  </div>
+</section>
+
+{% if p.data_note %}
+  <div class="gap"><b>Данные неполные.</b> {{ p.data_note }}</div>
+{% endif %}
+
+<div class="metric-grid">
+  <div class="primary-metric"><span>Итоговый балл</span>
+    <b>{{ '%.2f'|format(p.score_total) if p.score_total else '—' }}<small>/10</small></b>
+    <i><u style="width:{{ (p.score_total or 0) * 10 }}%"></u></i>
+  </div>
+  <div class="review-metric">
+    <span>Оценка по отзывам</span>
+    <b>{{ p.external_review_score if p.external_review_score else '—' }}<small>/5</small></b>
+    <small>{{ p.external_review_count }} внешних отзывов</small>
+  </div>
+  <div><span>Цена от</span><b>{{ p.min_price|money }}</b><small>в месяц</small></div>
+  <div><span>Инфраструктура</span><b class="metric-text">{{ "Своя сеть" if p.network_state == "own" else ("Ресейл" if p.network_state == "resale" else "Не проверено") }}</b><small>{{ '{:,}'.format(p.v4_ips).replace(',', ' ') ~ ' IPv4' if p.v4_ips else 'нет точных данных' }}</small></div>
+  <div><span>Выбор</span><b>{{ plans|length }} <small>тарифов</small></b><small>{{ p.locations|length }} локаций</small></div>
+</div>
+{% if p.uptime_sla_source_url and p.uptime_sla is not none %}
+<p class="source-line">SLA {{ p.uptime_sla }}% подтверждён
+  <a href="{{ p.uptime_sla_source_url }}" target="_blank" rel="nofollow noopener">официальным документом ↗</a>
+  · проверено {{ p.sla_checked_at.strftime('%d.%m.%Y') if p.sla_checked_at }}</p>
+{% elif p.uptime_sla_source_url %}
+<p class="source-line">Официальный документ
+  <a href="{{ p.uptime_sla_source_url }}" target="_blank" rel="nofollow noopener">проверен ↗</a>,
+  числовая гарантия доступности не найдена
+  · проверено {{ p.sla_checked_at.strftime('%d.%m.%Y') if p.sla_checked_at }}</p>
+{% endif %}
+
+<p class="provider-checked">Данные проверены {{ p.footprint_checked_at.strftime('%d.%m.%Y') if p.footprint_checked_at else today.strftime('%d.%m.%Y') }}</p>
+
+<details class="data-passport card">
+  <summary>
+    <span><small>Прозрачность данных</small><b>Паспорт источников</b></span>
+    <i>Открыть все источники</i>
+  </summary>
+  <div class="data-passport-grid">
+    {% for source in data_sources %}
+      <div>
+        <span>{{ source.label }}</span>
+        <b>{{ source.status }}</b>
+        <small>
+          {% if source.checked_at %}проверено {{ source.checked_at.strftime('%d.%m.%Y') }}{% else %}дата проверки не указана{% endif %}
+        </small>
+        {% if source.url %}<a href="{{ source.url }}" target="_blank" rel="nofollow noopener">Открыть источник ↗</a>{% endif %}
+      </div>
+    {% endfor %}
+  </div>
+</details>
+
+{% if location_risks %}
+<a class="risk-banner provider-risk-banner is-alert" href="/monitoring/">
+  <span class="risk-banner-icon" aria-hidden="true"></span>
+  <span class="risk-marquee">
+    <span class="risk-marquee-track">
+      <span><b>Риск по локации</b> · {{ location_risks|map(attribute='city')|join(', ') }} · {{ location_risks|map(attribute='risk_text')|join(', ') }}</span>
+      <span aria-hidden="true"><b>Риск по локации</b> · {{ location_risks|map(attribute='city')|join(', ') }} · {{ location_risks|map(attribute='risk_text')|join(', ') }}</span>
+    </span>
+  </span>
+  <span class="risk-banner-link">Подробнее →</span>
+</a>
+{% endif %}
+
+{{ m.ad_block(ads) }}
+
+<!-- ── Наш уникальный блок: чья сеть ──────────────────────────────── -->
+<div class="card feature-card">
+  <div class="card-heading">
+    <div><div class="eyebrow">Проверка инфраструктуры</div><h2>Своя сеть или перепродажа?</h2></div>
+    {{ m.net_badge(p) }}
+  </div>
+  <p class="lead">{{ p.network_verdict }}</p>
+  {% if p.owns_network %}
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Номер AS</th><th class="wrap-cell">Держатель по реестру</th>
+      <th>IPv4-адресов</th><th>Префиксов</th>
+      <th>IPv6-префиксов</th><th>ЦОД</th><th>Точек обмена</th></tr></thead>
+    <tbody><tr>
+      <td>{{ 'AS' ~ p.asn if p.asn else 'несколько' }}</td>
+      <td class="wrap-cell">{{ p.asn_holder or '—' }}</td>
+      <td>{{ '{:,}'.format(p.v4_ips).replace(',', ' ') }}</td>
+      <td>{{ p.v4_prefixes or '—' }}</td>
+      <td>{{ p.v6_prefixes or '—' }}</td>
+      <td>{{ p.fac_count if p.fac_count is not none else '—' }}</td>
+      <td>{{ p.ix_count if p.ix_count is not none else '—' }}</td>
+    </tr></tbody>
+  </table>
+  </div>
+  {% endif %}
+  <details class="source-note">
+  <summary>Как мы это проверили</summary>
+  <p>
+    Источники: RIPEstat — какие адреса сеть реально анонсирует в интернет, и
+    PeeringDB — в скольких дата-центрах и точках обмена трафиком она
+    присутствует. Спрятать эти данные провайдер не может.
+    Проверку можно повторить самостоятельно: найдите автономную систему по
+    названию компании в RIPEstat и сверьте объём анонсов с цифрами выше.
+    Если наши данные расходятся с вашими — <a href="/about/">напишите нам</a>,
+    поправим с указанием даты.
+  </p>
+  </details>
+</div>
+
+<!-- ── Расшифровка балла ──────────────────────────────────────────── -->
+<div class="card feature-card">
+  <div class="card-heading">
+    <div><div class="eyebrow">Без скрытых коэффициентов</div><h2>Из чего сложился балл</h2></div>
+    <a href="/methodology/">Вся методика →</a>
+  </div>
+  <div class="scroll">
+  <table>
+    <thead><tr><th class="wrap-cell">Критерий</th><th>Оценка</th>
+      <th>Вклад</th><th>Вес по методике</th></tr></thead>
+    <tbody>
+    {% for r in breakdown %}
+      <tr>
+        <td class="wrap-cell">{{ r.label }}
+          {% if not r.in_common_pool %}<span class="nodata"> · справочно</span>{% endif %}
+        </td>
+        <td>
+          {% if r.no_data %}<span class="nodata">нет данных</span>
+          {% else %}{{ '%.2f'|format(r.score) }}/10{% endif %}
+        </td>
+        <td>
+          {% if not r.no_data %}
+            <div class="bar"><i style="width: {{ r.score * 10 }}%"></i></div>
+          {% endif %}
+        </td>
+        <td>{% if r.in_common_pool %}{{ r.effective_weight }}%
+          {% else %}<span class="nodata">не влияет</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="sub" style="margin:12px 0 0;font-size:13px">
+    Итоговый балл появляется только при полном общем пуле: цена,
+    SLA/аптайм, сеть и отзывы. Индивидуальной перенормировки при пробелах нет.
+    <a href="/methodology/">Как считается балл</a>
+  </p>
+</div>
+
+<!-- ── Тарифы ─────────────────────────────────────────────────────── -->
+<div class="section-heading" id="plans"><div><div class="eyebrow">Актуальные предложения</div><h2>Тарифы {{ p.name }}</h2></div><p>{{ plans|length }} вариантов</p></div>
+{% if plans %}
+  <div class="card">{{ m.plans_table(plans) }}
+  <p class="sub" style="margin:14px 0 0;font-size:13px">
+    «Динамика» — изменение цены с первого нашего замера. Цены зарубежных
+    провайдеров пересчитаны в рубли по курсу на дату сбора; такие тарифы
+    помечены кодом валюты, потому что рублёвая цена у них меняется вместе
+    с курсом.
+  </p>
+  </div>
+{% else %}
+  <div class="card"><p class="nodata">Тарифы не заполнены.</p></div>
+{% endif %}
+
+{% if p.promos %}
+<h2>Акции</h2>
+<div class="card">
+  {% for pr in p.promos[:6] %}
+    <div class="review">
+      <div class="head">замечено {{ pr.seen_at.strftime('%d.%m.%Y') if pr.seen_at }}</div>
+      {{ pr.text }}
+      {% if pr.url %} <a href="{{ pr.url }}" rel="nofollow">источник</a>{% endif %}
+    </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<!-- ── Отзывы ─────────────────────────────────────────────────────── -->
+<h2 id="reviews">Отзывы {% if p.external_review_score %}— {{ p.external_review_score }}/5{% endif %}</h2>
+<div class="card">
+  {% for ext in p.external_ratings %}
+  <div class="external-rating">
+    <div><b>{{ ext.score }}/5</b><span>{{ ext.review_count }} отзывов</span></div>
+    <p><strong>{{ ext.source }}</strong><br>
+      Срез на {{ ext.collected_at.strftime('%d.%m.%Y') }} ·
+      <a href="{{ ext.source_url }}" target="_blank" rel="nofollow noopener">проверить на площадке ↗</a></p>
+  </div>
+  {% endfor %}
+  {% if request.query_params.get('review') == 'sent' %}
+    <div class="form-message success">Спасибо! Отзыв отправлен на модерацию.</div>
+  {% elif request.query_params.get('review') == 'short' %}
+    <div class="form-message error">Добавьте немного подробностей — минимум 20 символов.</div>
+  {% elif request.query_params.get('review') == 'limit' %}
+    <div class="form-message error">Лимит отправки исчерпан. Попробуйте завтра.</div>
+  {% elif request.query_params.get('review') == 'invalid' %}
+    <div class="form-message error">Форма устарела. Обновите страницу и попробуйте ещё раз.</div>
+  {% endif %}
+  {% if reviews %}
+    {% for r in reviews %}
+    <div class="review">
+      <div class="head">
+        {{ m.stars(r.rating) }} <b>{{ r.author }}</b>
+        <span>{{ r.created_at.strftime('%d.%m.%Y') if r.created_at }}</span>
+      </div>
+      <p style="margin:6px 0">{{ r.text }}</p>
+      {% if r.pros %}<div class="pros">+ {{ r.pros }}</div>{% endif %}
+      {% if r.cons %}<div class="cons">− {{ r.cons }}</div>{% endif %}
+    </div>
+    {% endfor %}
+    <p class="sub" style="margin:14px 0 0;font-size:13px">
+      Отзывы HostMetrics показываются отдельно и не смешиваются с внешним
+      баллом. Публикуются все отзывы, прошедшие модерацию по
+      <a href="/about/">правилам</a>, включая отрицательные. Выборочно
+      удалять негатив мы не можем — на отфильтрованном рейтинге проект
+      теряет смысл.
+    </p>
+  {% else %}
+    <p class="nodata">Отзывов пока нет.</p>
+  {% endif %}
+
+  <h3>Оставить отзыв</h3>
+  <form method="post" action="/review/{{ p.slug }}/">
+    <input type="hidden" name="review_token" value="{{ review_token }}">
+    <div class="trap-field" aria-hidden="true">
+      <label>Ваш сайт<input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+    </div>
+    <div class="grid2">
+      <div>
+        <label>Имя (можно псевдоним)</label>
+        <input type="text" name="author" maxlength="120" placeholder="Анонимно">
+      </div>
+      <div>
+        <label>Оценка</label>
+        <select name="rating">
+          {% for i in [5,4,3,2,1] %}<option value="{{ i }}">{{ i }} — {{ '★' * i }}</option>{% endfor %}
+        </select>
+      </div>
+    </div>
+    <label>Что понравилось</label>
+    <input type="text" name="pros" maxlength="500">
+    <label>Что не понравилось</label>
+    <input type="text" name="cons" maxlength="500">
+    <label>Отзыв</label>
+    <textarea name="text" maxlength="4000"></textarea>
+    <p class="sub" style="font-size:12px">
+      Электронную почту не спрашиваем: чем меньше персональных данных
+      собрано, тем меньше рисков для вас и для нас. Отзыв попадёт на
+      модерацию.
+    </p>
+    <button type="submit">Отправить</button>
+  </form>
+</div>
+
+<div class="section-heading analogue-heading">
+  <div><div class="eyebrow">Ближайшие аналоги</div><h2>С чем сравнить {{ p.name }}</h2></div>
+  <a href="/compare/?providers={{ p.slug }}">Выбрать до четырёх →</a>
+</div>
+<div class="analogue-grid">
+  {% for s in similar %}
+  <a href="/compare/?providers={{ p.slug }}&providers={{ s.slug }}">
+    {{ m.provider_logo(s, 'compact') }}
+    <span><b>{{ s.name }}</b>
+      <small>от {{ s.min_price|money }} · {{ s.external_review_score or '—' }}/5</small></span>
+    <i>→</i>
+  </a>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Админка{% endblock %} — {{ SITE_NAME }}</title>
+<link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+<div class="admin-bar">
+  <div class="wrap">
+    <a class="admin-brand" href="/admin/">HM / ADMIN</a>
+    <nav>
+      <a href="/admin/">Сводка</a>
+      <a href="/admin/pages">Страницы</a>
+      <a href="/admin/providers">Провайдеры</a>
+      <a href="/admin/catalog">Разделы</a>
+      <a href="/admin/articles">Блог</a>
+      <a href="/admin/ads">Реклама</a>
+      <a href="/admin/referrals">Рефералы</a>
+      <a href="/admin/reviews">Отзывы</a>
+      <a href="/admin/weights">Рейтинг</a>
+    </nav>
+    <span class="out"><a href="/">Открыть сайт ↗</a> <a href="/admin/logout">Выйти</a></span>
+  </div>
+</div>
+
+<main class="wrap">
+  {% block content %}{% endblock %}
+</main>
+
+</body>
+</html>

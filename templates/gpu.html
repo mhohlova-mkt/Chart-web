@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}{{ page.seo_title if page and page.seo_title else 'GPU-серверы для ИИ — сравнение цен и видеокарт | ' ~ SITE_NAME }}{% endblock %}
+{% block description %}{{ page.seo_description if page and page.seo_description else 'Сравнение российских провайдеров GPU-серверов: видеокарты, VRAM, оплата и локации.' }}{% endblock %}
+
+{% block content %}
+<section class="gpu-hero">
+  <div>
+    <div class="eyebrow">{{ page.eyebrow if page and page.eyebrow else 'Отдельный чарт · отдельные критерии' }}</div>
+    <h1>{{ (page.title if page and page.title else 'GPU-СЕРВЕРЫ\nДЛЯ ИИ')|replace('\n', '<br>')|safe }}</h1>
+  </div>
+  <aside>
+    <div class="gpu-hero-icon" aria-hidden="true">
+      <span>GPU</span>
+    </div>
+    <span>GPU ≠ обычный VPS</span>
+    <p>{{ page.subtitle if page and page.subtitle else 'Сравниваем модель видеокарты, объём VRAM, тип выделения GPU, оплату и географию. Балл обычного VPS сюда не переносим.' }}</p>
+    <i>CUDA / LLM / ML / 3D</i>
+  </aside>
+</section>
+
+<form class="gpu-filter filter-card" method="get" action="/gpu/">
+  <label>Задача
+    <select name="task">
+      <option value="">Любая</option>
+      <option value="inference" {% if filters.task == 'inference' %}selected{% endif %}>Инференс и LLM</option>
+      <option value="training" {% if filters.task == 'training' %}selected{% endif %}>Обучение моделей</option>
+      <option value="render" {% if filters.task == 'render' %}selected{% endif %}>3D и рендеринг</option>
+    </select>
+  </label>
+  <label>Сортировка
+    <select name="sort">
+      <option value="price" {% if filters.sort == 'price' %}selected{% endif %}>Сначала дешевле</option>
+      <option value="vram" {% if filters.sort == 'vram' %}selected{% endif %}>Больше VRAM</option>
+    </select>
+  </label>
+  <button type="submit">Показать</button>
+  {% if filters.active %}<a class="reset-link reset-icon" href="/gpu/" aria-label="Сбросить фильтры">×</a>{% endif %}
+</form>
+
+{{ m.ad_block(ads) }}
+
+<section class="gpu-offer-grid">
+  {% for offer in offers %}
+  <article class="gpu-offer gpu-tone-{{ loop.index }}">
+    <header>
+      {% if offer.catalog_provider %}{{ m.provider_logo(offer.catalog_provider, 'gpu-provider-mark') }}{% endif %}
+      <span><small>{{ offer.provider }}</small><b>{{ offer.title }}</b></span>
+    </header>
+    <div class="gpu-price">
+      {% if offer.price_month %}
+        <span>от</span>
+        <b>{{ '{:,.0f}'.format(offer.price_month).replace(',', ' ') }}</b>
+        <span>₽/мес.</span>
+      {% else %}
+        <small>{{ offer.price_label }}</small>
+      {% endif %}
+    </div>
+    <dl>
+      <div><dt>GPU</dt><dd>{{ offer.models }}</dd></div>
+      <div><dt>VRAM</dt><dd>{{ offer.vram_min }}–{{ offer.vram_max }} ГБ</dd></div>
+      <div><dt>Оплата</dt><dd>{{ offer.billing }}</dd></div>
+      <div><dt>Локации</dt><dd>{{ offer.locations }}</dd></div>
+    </dl>
+    <p>{{ offer.best_for }}</p>
+    <footer>
+      <span>проверено {{ offer.checked }}</span>
+      <a href="{{ offer.source }}" target="_blank" rel="nofollow noopener">Официальный источник ↗</a>
+    </footer>
+  </article>
+  {% endfor %}
+</section>
+
+<section class="gpu-method">
+  <div><div class="eyebrow">Как выбирать</div><h2>Три вопроса до оплаты</h2></div>
+  <ol>
+    <li><b>Влезает ли модель в VRAM?</b><span>Объём памяти важнее общего названия линейки.</span></li>
+    <li><b>GPU выделенная или дробная?</b><span>От этого зависит стабильность производительности.</span></li>
+    <li><b>Почасовая или годовая цена?</b><span>Не сравниваем промо за год с обычной оплатой без подписи.</span></li>
+  </ol>
+</section>
+{% endblock %}

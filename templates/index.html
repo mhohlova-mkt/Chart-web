@@ -1,0 +1,228 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+
+{% block title %}{{ page.seo_title if page and page.seo_title else 'Рейтинг хостинг-провайдеров ' ~ today.year ~ ' — ' ~ SITE_NAME }}{% endblock %}
+{% block description %}{{ page.seo_description if page and page.seo_description else 'Сравнение провайдеров VPS по измеримым данным: цена, аптайм, собственная сеть и отзывы.' }}{% endblock %}
+
+{% block content %}
+<section class="poster-hero">
+  <div class="poster-side">
+    {{ m.media_ad_slot(ads_hero_media) }}
+    <div class="poster-tags">
+      <span>#Цена</span><span>#SLA</span><span>#Сеть</span><span>#Отзывы</span>
+    </div>
+    <p>Независимое сравнение российских VPS-провайдеров</p>
+    <span class="poster-symbol" aria-hidden="true">✳</span>
+  </div>
+  <div class="poster-main">
+    <div class="poster-meta"><span>{{ page.eyebrow if page and page.eyebrow else 'HOSTMETRICS' }}</span><span>{{ today.year }}</span></div>
+    {% if page and page.title %}
+      <h1>{% for line in page.title.split('\n') %}<span>{{ line }}</span>{% endfor %}</h1>
+    {% else %}
+      <h1><span>ВЫБЕРИ VPS</span><span>ПО ДАННЫМ,</span><span>А НЕ ПО РЕКЛАМЕ</span></h1>
+    {% endif %}
+    <p>{{ page.subtitle if page and page.subtitle else 'Единая формула · открытые источники · без скрытых поправок' }}</p>
+  </div>
+</section>
+
+<section class="ad-slot-grid" aria-label="Рекламные места">
+  {{ m.ad_slot(ads_top_1, 'Рекламный слот 01') }}
+  {{ m.ad_slot(ads_top_2, 'Рекламный слот 02') }}
+  {{ m.ad_slot(ads_top_3, 'Рекламный слот 03') }}
+</section>
+
+<a class="risk-banner {{ 'is-alert' if monitor.alerts or monitor.incidents else '' }}"
+   href="/monitoring/">
+  <span class="risk-banner-icon" aria-hidden="true"></span>
+  <span class="risk-marquee">
+    <span class="risk-marquee-track">
+      <span><b>Мониторинг локаций</b> ·
+      {% if monitor.alerts %}
+        Риск: {{ monitor.alerts|map(attribute='city')|join(', ') }}
+      {% elif monitor.incidents %}
+        Подтверждённых инцидентов: {{ monitor.incidents|length }}
+      {% else %}
+        Повышенных рисков в отслеживаемых хабах нет
+      {% endif %}
+      · Температура · Электричество · Статус инфраструктуры</span>
+      <span aria-hidden="true"><b>Мониторинг локаций</b> ·
+      {% if monitor.alerts %}
+        Риск: {{ monitor.alerts|map(attribute='city')|join(', ') }}
+      {% elif monitor.incidents %}
+        Подтверждённых инцидентов: {{ monitor.incidents|length }}
+      {% else %}
+        Повышенных рисков в отслеживаемых хабах нет
+      {% endif %}
+      · Температура · Электричество · Статус инфраструктуры</span>
+    </span>
+  </span>
+  <span class="risk-banner-link">Карта рисков →</span>
+</a>
+
+<section id="rating" class="rating-section">
+  <div class="section-heading">
+    <div>
+      <div class="eyebrow">Независимое сравнение</div>
+      <h2>Рейтинг VPS-провайдеров</h2>
+    </div>
+    <p>Найдено: <b>{{ providers|length }}</b> провайдеров ·
+      <b>{{ matched_plans }}</b> тарифов</p>
+  </div>
+
+  <form class="filter-card" method="get" action="/#rating">
+    <label>Локация
+      <select name="location">
+        <option value="">Любая</option>
+        {% for l in locations %}<option value="{{ l.slug }}" {% if filters.location == l.slug %}selected{% endif %}>{{ l.name }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Отзывы
+      <select name="review_score">
+        <option value="">Любая оценка</option>
+        <option value="3" {% if filters.review_score == '3' %}selected{% endif %}>От 3,0 из 5</option>
+        <option value="4" {% if filters.review_score == '4' %}selected{% endif %}>От 4,0 из 5</option>
+        <option value="4.5" {% if filters.review_score == '4.5' %}selected{% endif %}>От 4,5 из 5</option>
+      </select>
+    </label>
+    <label>Сортировка
+      <select name="sort">
+        <option value="rating" {% if filters.sort == 'rating' %}selected{% endif %}>По рейтингу</option>
+        <option value="price" {% if filters.sort == 'price' %}selected{% endif %}>Сначала дешевле</option>
+        <option value="reviews" {% if filters.sort == 'reviews' %}selected{% endif %}>По рейтингу отзывов</option>
+      </select>
+    </label>
+    <button type="submit">Показать</button>
+    {% if filters.active %}
+      <a class="reset-link reset-icon" href="/#rating"
+         aria-label="Сбросить фильтры" title="Сбросить фильтры">×</a>
+    {% endif %}
+  </form>
+
+<form class="compare-select-form" action="/compare/" method="get">
+<div class="card ranking-card">
+{% if providers %}
+<div class="scroll">
+<table class="ranking-table">
+  <thead><tr>
+    <th class="compare-check-head" aria-label="Сравнить"></th><th>#</th><th class="wrap-cell">Провайдер</th><th>Балл</th>
+    <th>Цена от</th><th>Инфраструктура</th><th>Отзывы</th><th></th>
+  </tr></thead>
+  <tbody>
+  {% for p in providers %}
+    <tr>
+      <td class="compare-check"><input type="checkbox" name="providers"
+        value="{{ p.slug }}" aria-label="Добавить {{ p.name }} к сравнению"></td>
+      <td class="pos">{{ loop.index }}</td>
+      <td class="wrap-cell">
+        {{ m.provider_link(p) }}
+      </td>
+      <td>{{ m.score_badge(p.score_total) }}</td>
+      <td>{{ p.filtered_min_price|money }}
+        <small class="matched-plans">{{ p.filtered_plan_count }} под условия</small>
+      </td>
+      <td>{{ m.net_badge(p) }}</td>
+      <td>
+        {% if p.external_review_score %}{{ p.external_review_score }}/5
+          <span class="pos">({{ p.external_review_count }})</span>
+        {% else %}<span class="nodata">—</span>{% endif %}
+      </td>
+      <td><a class="row-link" href="/p/{{ p.slug }}/" aria-label="Открыть обзор {{ p.name }}">→</a></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+  <div class="empty-state"><b>Под эти условия ничего не нашлось</b>
+    <p>Попробуйте выбрать другую локацию или снизить минимальную оценку.</p>
+    <a class="btn ghost" href="/#rating">Сбросить фильтры</a></div>
+{% endif %}
+</div>
+{% if providers %}
+<div class="compare-toolbar">
+  <span>Выберите от 2 до 4 провайдеров</span>
+  <button type="submit">Сравнить →</button>
+</div>
+{% endif %}
+</form>
+</section>
+
+<section class="latest-blog">
+  <div class="section-heading">
+    <div>
+      <div class="eyebrow">Новые разборы и инструкции</div>
+      <h2>Последнее в блоге</h2>
+    </div>
+    <a class="poster-more compact" href="/blog/"><span>Все статьи</span><i>→</i></a>
+  </div>
+  <div class="latest-blog-grid">
+    {% for article in articles %}
+      <a class="latest-blog-card" href="/blog/{{ article.slug }}/">
+        <span class="latest-blog-cover{% if not article.cover_url %} cover-placeholder cover-tone-{{ loop.index }}{% endif %}">
+          {% if article.cover_url %}
+            <img src="{{ article.cover_url }}" alt="" loading="lazy">
+          {% else %}
+            <b>{{ article.category or "Блог" }}</b>
+            <i>HOST<br>METRICS</i>
+          {% endif %}
+        </span>
+        <span class="latest-blog-copy">
+          <small>{{ article.category }} · {{ article.read_minutes }} мин</small>
+          <strong>{{ article.title }}</strong>
+          <em>Читать →</em>
+        </span>
+      </a>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="blog-preview knowledge-preview">
+  <div class="section-heading">
+    <div>
+      <div class="eyebrow">Основные принципы сравнения</div>
+      <h2>База знаний</h2>
+    </div>
+  </div>
+  <div class="article-mini-grid">
+    <a class="article-mini article-tone-1" href="/methodology/">
+      <span>Методология · 6 мин</span>
+      <h3>Как считается рейтинг VPS</h3>
+      <p>Формула, единый набор метрик и правила проверки исходных данных.</p>
+      <i>↗</i>
+    </a>
+    <a class="article-mini article-tone-2" href="/glossary/">
+      <span>Справочник</span>
+      <h3>Термины без мелкого шрифта</h3>
+      <p>SLA, ASN, NVMe, виртуализация и другие характеристики тарифов.</p>
+      <i>↗</i>
+    </a>
+    <a class="article-mini article-tone-3" href="/monitoring/">
+      <span>Мониторинг</span>
+      <h3>Риски локаций и дата-центров</h3>
+      <p>Жара, электричество, аварии и другие сигналы для инфраструктуры.</p>
+      <i>↗</i>
+    </a>
+  </div>
+</section>
+
+<section class="collections">
+  <div><div class="eyebrow">По локации</div><h2>Где нужен сервер?</h2>
+    <div class="chips">{% for l in locations %}<a href="/vps/{{ l.slug }}/">{{ l.name }} <span>→</span></a>{% endfor %}</div>
+  </div>
+  <div><div class="eyebrow">По задаче</div><h2>Для чего нужен VPS?</h2>
+    <div class="chips">{% for u in use_cases %}<a href="/dlya/{{ u.slug }}/">{{ u.name }} <span>→</span></a>{% endfor %}</div>
+  </div>
+</section>
+
+<a class="gpu-gateway" href="/gpu/">
+  <span><small>Новый отдельный чарт</small><b>GPU-СЕРВЕРЫ ДЛЯ ИИ</b>
+    <i>Модель GPU · VRAM · тип выделения · реальная схема оплаты</i></span>
+  <strong>Сравнить →</strong>
+</a>
+
+<section class="proof-strip proof-strip-bottom" aria-label="Как проверяются данные">
+  <div><span class="proof-icon">AS</span><p><b>Кто владеет сетью</b><small>Проверяем ASN, IP-адреса и точки обмена через RIPEstat и PeeringDB</small></p></div>
+  <div><span class="proof-icon">₽</span><p><b>Цена без ловушек</b><small>Сопоставляем одинаковую конфигурацию и сохраняем историю изменений</small></p></div>
+  <div><span class="proof-icon">↗</span><p><b>Откуда взялся балл</b><small>Раскрываем формулу, вес и исходные данные каждого критерия</small></p></div>
+</section>
+{% endblock %}

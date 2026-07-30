@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: hostmetrics-demo
+    runtime: docker
+    plan: free
+    autoDeploy: true
+    healthCheckPath: /robots.txt
+    envVars:
+      - key: AGG_ADMIN_PASSWORD
+        sync: false
+      - key: AGG_SESSION_SECRET
+        generateValue: true
+      - key: AGG_REVIEW_SECRET
+        generateValue: true
+      - key: AGG_COOKIE_SECURE
+        value: "true"

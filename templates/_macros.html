@@ -1,0 +1,154 @@
+{# Переиспользуемые куски: балл, плашки, таблица тарифов, рекламный блок. #}
+
+{% macro score_badge(v) %}
+  {% if v is none %}<span class="nodata">нет данных</span>
+  {% else %}
+    <span class="score {% if v >= 7.5 %}hi{% elif v < 5 %}lo{% endif %}">{{ '%.2f'|format(v) }}</span>
+  {% endif %}
+{% endmacro %}
+
+{# Публично провайдеры ничем не выделяются: рейтинг считается одной формулой
+   для всех, и подсветка «этот наш» на витрине не нужна. Флаг
+   is_owner_product в модели остался — он виден в админке и позволяет вернуть
+   пометку одной правкой, если решение изменится. #}
+{% macro own_badge(p) %}{% endmacro %}
+
+{% macro provider_logo(p, extra_class='') %}
+  <span class="provider-mark {{ extra_class }}">
+    <img src="/static/img/providers/{{ p.slug }}.png"
+         alt="" width="128" height="128" loading="lazy">
+  </span>
+{% endmacro %}
+
+{% macro provider_link(p) %}
+  <a class="provider-name" href="/p/{{ p.slug }}/">
+    {{ provider_logo(p) }}
+    <b>{{ p.name }}</b>
+  </a>
+{% endmacro %}
+
+{# Три состояния, а не два. «Не проверяли» никогда не показывается как
+   «ресейл»: это было бы ложным утверждением о компании. #}
+{% macro net_badge(p) %}
+  {% if p.network_state == 'own' %}
+    <span class="badge net-yes">своя сеть</span>
+  {% elif p.network_state == 'resale' %}
+    <span class="badge net-no">своих анонсов не найдено</span>
+  {% else %}
+    <span class="nodata">не проверялось</span>
+  {% endif %}
+{% endmacro %}
+
+{# Таблица тарифов. Столбцы те же, что у образца, плюс два наших:
+   изменение цены за период наблюдения и отметка курсозависимости. #}
+{% macro plans_table(plans, show_provider=False) %}
+<div class="scroll">
+<table>
+  <thead><tr>
+    {% if show_provider %}<th>Провайдер</th>{% endif %}
+    <th class="wrap-cell">Тариф</th>
+    <th>vCPU</th><th>RAM</th><th>Диск</th><th>Трафик</th>
+    <th>Цена/мес</th><th>Динамика</th><th></th>
+  </tr></thead>
+  <tbody>
+  {% for pl in plans %}
+    <tr>
+      {% if show_provider %}
+        <td>{{ provider_link(pl.provider) }}</td>
+      {% endif %}
+      <td class="wrap-cell">{{ pl.name }}</td>
+      <td>{{ pl.vcpu or '—' }}</td>
+      <td>{{ '%g'|format(pl.ram_gb) ~ ' ГБ' if pl.ram_gb else '—' }}</td>
+      <td>{{ pl.disk_gb ~ ' ГБ' if pl.disk_gb else '—' }}</td>
+      <td>{{ '%g'|format(pl.traffic_tb) ~ ' ТБ' if pl.traffic_tb else '—' }}</td>
+      <td>
+        {{ pl.price_rub|money }}
+        {% if pl.is_fx_dependent %}
+          <span class="badge fx" title="Цена в {{ pl.currency }}, в рублях зависит от курса">{{ pl.currency }}</span>
+        {% endif %}
+      </td>
+      <td>
+        {% set ch = pl.price_change_pct %}
+        {% if ch is none %}<span class="nodata">—</span>
+        {% elif ch > 0 %}<span style="color:var(--bad)">+{{ ch }}%</span>
+        {% elif ch < 0 %}<span style="color:var(--good)">{{ ch }}%</span>
+        {% else %}0%{% endif %}
+      </td>
+      <td><a href="/go/{{ pl.provider.slug }}/" rel="sponsored nofollow">Заказать →</a></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endmacro %}
+
+{# Рекламный блок. Маркировка выводится всегда: пометка «Реклама», токен
+   erid и данные рекламодателя — требование закона, штраф за один
+   непромаркированный креатив 100–500 тыс ₽. #}
+{% macro ad_block(ads) %}
+  {% for a in ads %}
+  <div class="ad">
+    <div class="mark">
+      <span>Реклама</span>
+      <span>erid: {{ a.erid }}</span>
+      <span>{{ a.advertiser_name }}, ИНН {{ a.advertiser_inn }}</span>
+    </div>
+    {% if a.creative_type == 'image' and a.creative_url %}
+      <img class="ad-creative" src="{{ a.creative_url }}" alt="{{ a.title }}">
+    {% elif a.creative_type == 'video' and a.creative_url %}
+      <video class="ad-creative" src="{{ a.creative_url }}" controls muted playsinline></video>
+    {% endif %}
+    <b>{{ a.title }}</b>
+    <div>{% if a.creative_type == 'html' %}{{ a.body|safe }}{% else %}{{ a.body }}{% endif %}</div>
+    {% if a.target_url %}
+      <p><a href="{{ a.target_url }}" rel="sponsored nofollow">Перейти →</a></p>
+    {% endif %}
+  </div>
+  {% endfor %}
+{% endmacro %}
+
+{% macro ad_slot(ads, label='Рекламное место') %}
+  {% if ads %}
+    {{ ad_block(ads) }}
+  {% else %}
+    <div class="ad-placeholder" aria-label="{{ label }}">
+      <span>AD SLOT</span>
+      <b>{{ label }}</b>
+      <small>Нативный баннер с обязательной маркировкой</small>
+    </div>
+  {% endif %}
+{% endmacro %}
+
+{% macro media_ad_slot(ads) %}
+  <div class="hero-media-slot" aria-label="Место под видео или HTML-баннер">
+    {% if ads %}
+      {% set a = ads|first %}
+      <div class="hero-media-ad">
+        <div class="hero-media-content">
+          {% if a.creative_type == 'image' and a.creative_url %}
+            <img src="{{ a.creative_url }}" alt="{{ a.title }}">
+          {% elif a.creative_type == 'video' and a.creative_url %}
+            <video src="{{ a.creative_url }}" autoplay muted loop playsinline></video>
+          {% else %}{{ a.body|safe }}{% endif %}
+        </div>
+        {% if a.target_url %}
+          <a class="hero-media-link" href="{{ a.target_url }}" rel="sponsored nofollow"
+             aria-label="{{ a.title or 'Открыть рекламный материал' }}"></a>
+        {% endif %}
+        <div class="hero-media-mark">
+          Реклама · erid: {{ a.erid }} · {{ a.advertiser_name }}, ИНН {{ a.advertiser_inn }}
+        </div>
+      </div>
+    {% else %}
+      <div class="hero-media-placeholder">
+        <span>MEDIA SLOT</span>
+        <b>VIDEO / HTML</b>
+        <small>адаптивный баннер 16:9</small>
+      </div>
+    {% endif %}
+  </div>
+{% endmacro %}
+
+{% macro stars(n) %}
+  <span class="stars">{{ '★' * n }}{{ '☆' * (5 - n) }}</span>
+{% endmacro %}

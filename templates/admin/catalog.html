@@ -1,0 +1,48 @@
+{% extends "admin/base.html" %}
+{% block title %}Разделы каталога{% endblock %}
+{% block content %}
+<div class="admin-heading">
+  <div><div class="eyebrow">Структура сайта</div><h1>Разделы и посадочные страницы</h1></div>
+  <p>Локации, задачи и глоссарий автоматически создают публичные страницы и участвуют в поиске.</p>
+</div>
+{% if request.query_params.get('ok') %}<p class="ok">Изменения сохранены.</p>{% endif %}
+
+<section id="locations" class="card admin-editor">
+  <h2>Локации · {{ locations|length }}</h2>
+  <details><summary><b>Добавить локацию</b></summary>
+    <form method="post" action="/admin/catalog/location">
+      <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token }}">
+      <div class="grid2"><div><label>Slug</label><input name="slug" required></div><div><label>Название</label><input name="name" required></div></div>
+      <div class="grid2"><div><label>Форма «в…»</label><input name="name_in"></div><div><label>Код страны</label><input name="country_code" maxlength="2"></div></div>
+      <label>Вводный текст страницы</label><textarea name="intro"></textarea>
+      <label class="check-line"><input type="checkbox" name="is_city"> Это город</label><button>Добавить</button>
+    </form>
+  </details>
+  <div class="admin-records">{% for row in locations %}<details><summary><span><b>{{ row.name }}</b><small>/vps/{{ row.slug }}/ · {{ row.providers|length }} провайдеров</small></span></summary>
+    <form method="post" action="/admin/catalog/location"><input type="hidden" name="csrf_token" value="{{ request.state.csrf_token }}"><input type="hidden" name="item_id" value="{{ row.id }}">
+      <div class="grid2"><div><label>Slug</label><input name="slug" value="{{ row.slug }}"></div><div><label>Название</label><input name="name" value="{{ row.name }}"></div></div>
+      <div class="grid2"><div><label>Форма «в…»</label><input name="name_in" value="{{ row.name_in or '' }}"></div><div><label>Код страны</label><input name="country_code" value="{{ row.country_code or '' }}"></div></div>
+      <label>Вводный текст</label><textarea name="intro">{{ row.intro }}</textarea><label class="check-line"><input type="checkbox" name="is_city" {% if row.is_city %}checked{% endif %}> Это город</label><button>Сохранить</button>
+    </form></details>{% endfor %}</div>
+</section>
+
+<section id="use-cases" class="card admin-editor">
+  <h2>Задачи · {{ use_cases|length }}</h2>
+  <details><summary><b>Добавить задачу</b></summary>
+    <form method="post" action="/admin/catalog/use-case"><input type="hidden" name="csrf_token" value="{{ request.state.csrf_token }}">
+      <div class="grid2"><div><label>Slug</label><input name="slug" required></div><div><label>Название</label><input name="name" required></div></div>
+      <label>Описание</label><textarea name="intro"></textarea><div class="admin-schedule"><div><label>RAM, ГБ</label><input type="number" step=".5" name="min_ram_gb" value="1"></div><div><label>vCPU</label><input type="number" name="min_vcpu" value="1"></div><div><label>Диск, ГБ</label><input type="number" name="min_disk_gb" value="10"></div></div><button>Добавить</button>
+    </form>
+  </details>
+  <div class="admin-records">{% for row in use_cases %}<details><summary><span><b>{{ row.name }}</b><small>/dlya/{{ row.slug }}/</small></span></summary>
+    <form method="post" action="/admin/catalog/use-case"><input type="hidden" name="csrf_token" value="{{ request.state.csrf_token }}"><input type="hidden" name="item_id" value="{{ row.id }}">
+      <div class="grid2"><div><label>Slug</label><input name="slug" value="{{ row.slug }}"></div><div><label>Название</label><input name="name" value="{{ row.name }}"></div></div><label>Описание</label><textarea name="intro">{{ row.intro }}</textarea><div class="admin-schedule"><div><label>RAM, ГБ</label><input type="number" step=".5" name="min_ram_gb" value="{{ row.min_ram_gb }}"></div><div><label>vCPU</label><input type="number" name="min_vcpu" value="{{ row.min_vcpu }}"></div><div><label>Диск, ГБ</label><input type="number" name="min_disk_gb" value="{{ row.min_disk_gb }}"></div></div><button>Сохранить</button>
+    </form></details>{% endfor %}</div>
+</section>
+
+<section id="glossary" class="card admin-editor">
+  <h2>Глоссарий · {{ terms|length }}</h2>
+  <details><summary><b>Добавить термин</b></summary><form method="post" action="/admin/catalog/glossary"><input type="hidden" name="csrf_token" value="{{ request.state.csrf_token }}"><div class="grid2"><div><label>Slug</label><input name="slug" required></div><div><label>Термин</label><input name="term" required></div></div><label>Короткое определение</label><textarea name="short_def"></textarea><label>Полный текст</label><textarea name="body"></textarea><button>Добавить</button></form></details>
+  <div class="admin-records">{% for row in terms %}<details><summary><span><b>{{ row.term }}</b><small>/glossary/{{ row.slug }}/</small></span></summary><form method="post" action="/admin/catalog/glossary"><input type="hidden" name="csrf_token" value="{{ request.state.csrf_token }}"><input type="hidden" name="item_id" value="{{ row.id }}"><div class="grid2"><div><label>Slug</label><input name="slug" value="{{ row.slug }}"></div><div><label>Термин</label><input name="term" value="{{ row.term }}"></div></div><label>Короткое определение</label><textarea name="short_def">{{ row.short_def }}</textarea><label>Полный текст</label><textarea name="body">{{ row.body }}</textarea><button>Сохранить</button></form></details>{% endfor %}</div>
+</section>
+{% endblock %}

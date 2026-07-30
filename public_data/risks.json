@@ -1,0 +1,126 @@
+{
+  "generated": "2026-07-28",
+  "locations": [
+    {
+      "city": "Франкфурт",
+      "city_code": "Frankfurt",
+      "alert": true,
+      "risk_labels": ["аномальная жара"],
+      "max_temp": 38.3,
+      "min_temp": null,
+      "rain": null,
+      "wind": null,
+      "source": "Open-Meteo",
+      "affected_providers": ["Aeza", "Fornex", "JustHost", "RuVDS"],
+      "risk_text": "аномальная жара"
+    },
+    {
+      "city": "Амстердам",
+      "city_code": "Amsterdam",
+      "alert": true,
+      "risk_labels": ["аномальная жара"],
+      "max_temp": 33.3,
+      "min_temp": null,
+      "rain": null,
+      "wind": null,
+      "source": "Open-Meteo",
+      "affected_providers": ["Aeza", "FirstVDS", "Fornex", "JustHost", "RuVDS", "SpaceWeb", "VDSina"],
+      "risk_text": "аномальная жара"
+    },
+    {
+      "city": "Хельсинки",
+      "city_code": "Helsinki",
+      "alert": false,
+      "risk_labels": [],
+      "max_temp": 25.0,
+      "min_temp": null,
+      "rain": null,
+      "wind": null,
+      "source": "Open-Meteo",
+      "affected_providers": [],
+      "risk_text": ""
+    },
+    {
+      "city": "Москва",
+      "city_code": "Moscow",
+      "alert": false,
+      "risk_labels": [],
+      "max_temp": 28.1,
+      "min_temp": null,
+      "rain": null,
+      "wind": null,
+      "source": "Open-Meteo",
+      "affected_providers": ["Aeza", "Beget", "FirstVDS", "JustHost", "REG.RU", "RuVDS", "Selectel", "SpaceWeb", "Timeweb", "VDSina"],
+      "risk_text": ""
+    },
+    {
+      "city": "Даллас",
+      "city_code": "Dallas",
+      "alert": true,
+      "risk_labels": ["аномальная жара"],
+      "max_temp": 41.9,
+      "min_temp": null,
+      "rain": null,
+      "wind": null,
+      "source": "Open-Meteo",
+      "affected_providers": ["Aeza", "Fornex", "VDSina"],
+      "risk_text": "аномальная жара"
+    }
+  ],
+  "alerts": [
+    {
+      "city": "Франкфурт",
+      "city_code": "Frankfurt",
+      "alert": true,
+      "risk_labels": ["аномальная жара"],
+      "max_temp": 38.3,
+      "min_temp": null,
+      "rain": null,
+      "wind": null,
+      "source": "Open-Meteo",
+      "affected_providers": ["Aeza", "Fornex", "JustHost", "RuVDS"],
+      "risk_text": "аномальная жара"
+    },
+    {
+      "city": "Амстердам",
+      "city_code": "Amsterdam",
+      "alert": true,
+      "risk_labels": ["аномальная жара"],
+      "max_temp": 33.3,
+      "min_temp": null,
+      "rain": null,
+      "wind": null,
+      "source": "Open-Meteo",
+      "affected_providers": ["Aeza", "FirstVDS", "Fornex", "JustHost", "RuVDS", "SpaceWeb", "VDSina"],
+      "risk_text": "аномальная жара"
+    },
+    {
+      "city": "Даллас",
+      "city_code": "Dallas",
+      "alert": true,
+      "risk_labels": ["аномальная жара"],
+      "max_temp": 41.9,
+      "min_temp": null,
+      "rain": null,
+      "wind": null,
+      "source": "Open-Meteo",
+      "affected_providers": ["Aeza", "Fornex", "VDSina"],
+      "risk_text": "аномальная жара"
+    }
+  ],
+  "incidents": [
+    {
+      "provider": "DigitalOcean",
+      "region": "US",
+      "title": "Agent Platform Requests Returning HTTP 500 Errors",
+      "published": "2026-07-27T19:44:00+00:00",
+      "link": "https://status.digitalocean.com/incidents/fcfplv03vbwt",
+      "power_related": false,
+      "source_type": "official_status"
+    }
+  ],
+  "energy": {
+    "DE-LU": {"last_eur_mwh": 160.78, "avg24_eur_mwh": 191.46},
+    "FR": {"last_eur_mwh": 160.78, "avg24_eur_mwh": 177.4}
+  }
+}

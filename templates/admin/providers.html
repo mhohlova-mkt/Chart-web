@@ -1,0 +1,29 @@
+{% extends "admin/base.html" %}
+{% block title %}Провайдеры{% endblock %}
+{% block content %}
+<h1>Провайдеры — {{ providers|length }}</h1>
+<div class="card">
+<div class="scroll">
+<table>
+  <thead><tr><th class="wrap-cell">Название</th><th>Балл</th><th>Тарифов</th>
+    <th>IPv4</th><th>Локаций</th><th>Отзывов</th><th>Пробелы</th></tr></thead>
+  <tbody>
+  {% for p in providers %}
+    <tr {% if p.is_owner_product %}class="own"{% endif %}>
+      <td class="wrap-cell">
+        <a href="/admin/providers/{{ p.id }}"><b>{{ p.name }}</b></a>
+        {% if p.is_owner_product %}<span class="badge own">наш</span>{% endif %}
+      </td>
+      <td>{% if p.score_total %}{{ '%.2f'|format(p.score_total) }}{% else %}<span class="nodata">—</span>{% endif %}</td>
+      <td>{{ p.plans|length }}</td>
+      <td>{{ '{:,}'.format(p.v4_ips).replace(',', ' ') if p.v4_ips else '—' }}</td>
+      <td>{{ p.locations|length }}</td>
+      <td>{{ p.published_reviews|length }}</td>
+      <td>{% if p.data_note %}<span class="err">есть</span>{% else %}<span class="ok">нет</span>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+</div>
+{% endblock %}

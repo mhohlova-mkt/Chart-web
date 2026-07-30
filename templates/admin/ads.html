@@ -1,0 +1,81 @@
+{% extends "admin/base.html" %}
+{% block title %}Реклама{% endblock %}
+{% block content %}
+<div class="admin-heading">
+  <div><div class="eyebrow">Монетизация</div><h1>Рекламные кампании</h1></div>
+  <p>Креатив, место, маркировка, оплаченный период и автоматические предупреждения.</p>
+</div>
+{% if request.query_params.get('e') == 'marking' %}<p class="err">Публикация заблокирована: заполните erid, название и ИНН рекламодателя.</p>{% endif %}
+{% if request.query_params.get('e') == 'dates' %}<p class="err">Дата окончания не может быть раньше даты начала.</p>{% endif %}
+{% if request.query_params.get('ok') %}<p class="ok">Кампания сохранена.</p>{% endif %}
+
+<div class="admin-kpi-grid">
+  <div><small>Всего кампаний</small><b>{{ ads|length }}</b></div>
+  <div><small>Сейчас работают</small><b>{{ ads|selectattr('schedule_state','equalto','active')|list|length }}</b></div>
+  <div><small>Скоро закончатся</small><b>{{ ads|selectattr('schedule_state','equalto','expiring')|list|length }}</b></div>
+  <div><small>Без маркировки</small><b>{{ ads|rejectattr('marking_complete')|list|length }}</b></div>
+</div>
+
+<details class="card admin-editor" open>
+  <summary><span><small>Новая кампания</small><b>Добавить рекламный баннер</b></span><i>Свернуть ↑</i></summary>
+  <form method="post" action="/admin/ads">
+    <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token }}">
+    <div class="grid2">
+      <div><label>Рекламное место</label><select name="position">{% for value,label in positions.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></div>
+      <div><label>Связанный провайдер <small>необязательно</small></label><select name="provider_id"><option value="">Без привязки</option>{% for p in providers %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></div>
+    </div>
+    <div class="grid2">
+      <div><label>Заголовок</label><input type="text" name="title"></div>
+      <div><label>Ссылка</label><input type="url" name="target_url"></div>
+    </div>
+    <div class="grid2">
+      <div><label>Тип креатива</label><select name="creative_type"><option value="html">HTML-код</option><option value="image">Изображение</option><option value="video">Видео</option></select></div>
+      <div><label>Ссылка на изображение или видео</label><input type="url" name="creative_url"></div>
+    </div>
+    <label>Текст или HTML-код</label><textarea name="body" rows="6"></textarea>
+    <h3>Оплаченный период</h3>
+    <div class="admin-schedule">
+      <div><label>Начало показа</label><input type="date" name="active_from"></div>
+      <div><label>Окончание показа</label><input type="date" name="active_to"></div>
+      <div><label>Предупредить за, дней</label><input type="number" name="alert_days" min="1" max="90" value="7"></div>
+    </div>
+    <h3>Обязательная маркировка</h3>
+    <div class="admin-schedule">
+      <div><label>Токен erid</label><input type="text" name="erid"></div>
+      <div><label>Рекламодатель</label><input type="text" name="advertiser_name"></div>
+      <div><label>ИНН</label><input type="text" name="advertiser_inn"></div>
+    </div>
+    <label>Внутренняя заметка</label><textarea name="internal_note" rows="3" placeholder="Сумма, контакт, номер договора — на сайт не выводится"></textarea>
+    <div class="admin-form-actions"><label class="check-line"><input type="checkbox" name="is_active"> Включить кампанию</label><button type="submit">Сохранить кампанию</button></div>
+  </form>
+</details>
+
+<div class="admin-records">
+{% for a in ads %}
+<details class="card admin-editor">
+  <summary>
+    <span><small>{{ positions.get(a.position, a.position) }}</small><b>{{ a.title or 'Без заголовка' }}</b></span>
+    <span class="status status-{{ a.schedule_state }}">{{ {'active':'работает','scheduled':'запланирована','expiring':'скоро закончится','expired':'срок закончился','off':'выключена'}[a.schedule_state] }}</span>
+  </summary>
+  <div class="admin-record-meta">
+    <span>Период: {{ a.active_from or 'без даты' }} → {{ a.active_to or 'без даты' }}</span>
+    <span>Маркировка: {{ 'полная' if a.marking_complete else 'не заполнена' }}</span>
+  </div>
+  <form method="post" action="/admin/ads">
+    <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token }}"><input type="hidden" name="ad_id" value="{{ a.id }}">
+    <div class="grid2">
+      <div><label>Рекламное место</label><select name="position">{% for value,label in positions.items() %}<option value="{{ value }}" {% if a.position == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+      <div><label>Связанный провайдер</label><select name="provider_id"><option value="">Без привязки</option>{% for p in providers %}<option value="{{ p.id }}" {% if a.provider_id == p.id %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</select></div>
+    </div>
+    <div class="grid2"><div><label>Заголовок</label><input name="title" value="{{ a.title }}"></div><div><label>Ссылка</label><input type="url" name="target_url" value="{{ a.target_url }}"></div></div>
+    <div class="grid2"><div><label>Тип</label><select name="creative_type">{% for value,label in [('html','HTML-код'),('image','Изображение'),('video','Видео')] %}<option value="{{ value }}" {% if a.creative_type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div><div><label>Ссылка на медиа</label><input type="url" name="creative_url" value="{{ a.creative_url }}"></div></div>
+    <label>Текст или HTML</label><textarea name="body" rows="6">{{ a.body }}</textarea>
+    <div class="admin-schedule"><div><label>Начало</label><input type="date" name="active_from" value="{{ a.active_from or '' }}"></div><div><label>Окончание</label><input type="date" name="active_to" value="{{ a.active_to or '' }}"></div><div><label>Предупредить за, дней</label><input type="number" name="alert_days" value="{{ a.alert_days or 7 }}"></div></div>
+    <div class="admin-schedule"><div><label>erid</label><input name="erid" value="{{ a.erid }}"></div><div><label>Рекламодатель</label><input name="advertiser_name" value="{{ a.advertiser_name }}"></div><div><label>ИНН</label><input name="advertiser_inn" value="{{ a.advertiser_inn }}"></div></div>
+    <label>Внутренняя заметка</label><textarea name="internal_note">{{ a.internal_note }}</textarea>
+    <div class="admin-form-actions"><label class="check-line"><input type="checkbox" name="is_active" {% if a.is_active %}checked{% endif %}> Кампания включена</label><button type="submit">Сохранить</button></div>
+  </form>
+</details>
+{% else %}<div class="card">Рекламных кампаний пока нет.</div>{% endfor %}
+</div>
+{% endblock %}

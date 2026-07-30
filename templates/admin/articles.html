@@ -1,0 +1,74 @@
+{% extends "admin/base.html" %}
+{% block title %}Блог{% endblock %}
+{% block content %}
+<h1>Статьи блога</h1>
+{% if request.query_params.get('ok') %}<p class="ok">Статья сохранена.</p>{% endif %}
+
+<div class="card">
+  <h2>Новая статья</h2>
+  <form method="post" action="/admin/articles">
+    <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token }}">
+    <div class="grid2">
+      <div><label>Адрес статьи</label><input type="text" name="slug" required placeholder="kak-vybrat-vps"></div>
+      <div><label>Рубрика</label><input type="text" name="category" value="Разбор"></div>
+    </div>
+    <label>Заголовок</label><input type="text" name="title" required>
+    <label>Краткое описание</label><textarea name="summary"></textarea>
+    <div class="grid2">
+      <div><label>Дата публикации</label><input type="date" name="published_at" value="{{ today }}"></div>
+      <div>
+        <label>Обложка карточки на главной — ссылка</label>
+        <input type="url" name="cover_url" placeholder="https://…/cover.jpg">
+        <small class="field-hint">Показывается в блоке «Последнее в блоге». Рекомендуемый формат 16:10.</small>
+      </div>
+    </div>
+    <div class="grid2">
+      <div><label>SEO-заголовок</label><input type="text" name="seo_title"></div>
+      <div><label>SEO-описание</label><textarea name="seo_description"></textarea></div>
+    </div>
+    <label>Текст — абзацы разделяются пустой строкой</label><textarea name="body" style="min-height:240px"></textarea>
+    <div class="grid2">
+      <div><label>Время чтения, минут</label><input type="number" min="1" max="60" name="read_minutes" value="5"></div>
+      <div><label><input type="checkbox" name="is_published"> Опубликовать</label></div>
+    </div>
+    <button type="submit">Сохранить</button>
+  </form>
+</div>
+
+{% for article in articles %}
+<div class="card">
+  <form method="post" action="/admin/articles">
+    <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token }}">
+    <input type="hidden" name="article_id" value="{{ article.id }}">
+    <div class="grid2">
+      <div><label>Адрес</label><input type="text" name="slug" value="{{ article.slug }}" required></div>
+      <div><label>Рубрика</label><input type="text" name="category" value="{{ article.category }}"></div>
+    </div>
+    <label>Заголовок</label><input type="text" name="title" value="{{ article.title }}" required>
+    <label>Краткое описание</label><textarea name="summary">{{ article.summary }}</textarea>
+    <div class="grid2">
+      <div><label>Дата публикации</label><input type="date" name="published_at" value="{{ article.published_at }}"></div>
+      <div>
+        <label>Обложка карточки на главной — ссылка</label>
+        <input type="url" name="cover_url" value="{{ article.cover_url }}" placeholder="https://…/cover.jpg">
+        <small class="field-hint">Замените ссылку и сохраните статью, чтобы обновить обложку.</small>
+        {% if article.cover_url %}
+          <img class="admin-cover-preview" src="{{ article.cover_url }}" alt="Текущая обложка">
+        {% endif %}
+      </div>
+    </div>
+    <div class="grid2">
+      <div><label>SEO-заголовок</label><input type="text" name="seo_title" value="{{ article.seo_title }}"></div>
+      <div><label>SEO-описание</label><textarea name="seo_description">{{ article.seo_description }}</textarea></div>
+    </div>
+    <label>Текст</label><textarea name="body" style="min-height:180px">{{ article.body }}</textarea>
+    <div class="grid2">
+      <div><label>Время чтения</label><input type="number" min="1" max="60" name="read_minutes" value="{{ article.read_minutes }}"></div>
+      <div><label><input type="checkbox" name="is_published" {% if article.is_published %}checked{% endif %}> Опубликована</label></div>
+    </div>
+    <button type="submit">Обновить</button>
+    <a href="/blog/{{ article.slug }}/" target="_blank">Открыть →</a>
+  </form>
+</div>
+{% endfor %}
+{% endblock %}

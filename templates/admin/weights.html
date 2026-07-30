@@ -1,0 +1,23 @@
+{% extends "admin/base.html" %}
+{% block title %}Веса рейтинга{% endblock %}
+{% block content %}
+<h1>Веса рейтинга</h1>
+{% if request.query_params.get('ok') %}<p class="ok">Сохранено, рейтинг пересчитан.</p>{% endif %}
+<div class="card">
+  <p class="sub" style="font-size:13px;margin-top:0">
+    Эти же числа показывает публичная страница
+    <a href="/methodology/">«Методология»</a> — она читает их из той же
+    таблицы, поэтому текст не может разойтись с расчётом.
+    Сейчас сумма: <b>{{ total|round(0)|int }}%</b>.
+  </p>
+  <form method="post" action="/admin/weights">
+    <input type="hidden" name="csrf_token" value="{{ request.state.csrf_token }}">
+    {% for key, label, val in rows %}
+      <label>{{ label }}</label>
+      <input type="number" step="1" min="0" max="100" name="{{ key }}" value="{{ val|round(0)|int }}">
+    {% endfor %}
+    <p></p>
+    <button type="submit">Сохранить и пересчитать</button>
+  </form>
+</div>
+{% endblock %}

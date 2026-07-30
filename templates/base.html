@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{{ SITE_NAME }}{% endblock %}</title>
+<meta name="description" content="{% block description %}{{ SITE_TAGLINE }}{% endblock %}">
+<link rel="stylesheet" href="/static/css/style.css">
+{% block head %}{% endblock %}
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap row">
+    <a class="logo" href="/" aria-label="{{ SITE_NAME }}, на главную">
+      <span class="logo-mark">H</span>
+      <span class="logo-word">Host<em>Metrics</em></span>
+    </a>
+    <span class="tagline">Рейтинг VPS на проверяемых данных</span>
+    <nav class="site">
+      <a href="/">Рейтинг</a>
+      <a href="/gpu/">GPU для ИИ</a>
+      <a href="/monitoring/">Риски локаций</a>
+      <a href="/blog/">Блог</a>
+      <a href="/methodology/">Методология</a>
+      <a href="/glossary/">Глоссарий</a>
+      <a href="/about/">О проекте</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <a class="logo footer-logo" href="/"><span class="logo-mark">H</span>
+          <span class="logo-word">Host<em>Metrics</em></span></a>
+        <p>{{ SITE_TAGLINE }}.<br>Данные актуальны на {{ today.strftime('%d.%m.%Y') }}.</p>
+      </div>
+      <div>
+        <b>Проект</b>
+        <a href="/methodology/">Методология рейтинга</a>
+        <a href="/gpu/">GPU-серверы для ИИ</a>
+        <a href="/monitoring/">Мониторинг локаций</a>
+        <a href="/blog/">Блог</a>
+        <a href="/about/">О проекте и раскрытие</a>
+        <a href="/glossary/">Глоссарий</a>
+      </div>
+      <div>
+        <b>Прозрачность</b>
+        <p>Часть ссылок партнёрские. Вознаграждение не влияет на балл или место.</p>
+        <a href="/llms.txt">Данные для нейросетей</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
